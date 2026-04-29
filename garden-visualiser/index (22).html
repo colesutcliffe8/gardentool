@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Garden Visualizer | See Your Dream Garden</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Inter', sans-serif; background: #FAF6EF; min-height: 100vh; }
+        .d-none { display: none !important; }
+
+        /* HEADER */
+        .header {
+            background: #1E4620;
+            background-image: radial-gradient(rgba(255,255,255,0.08) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: white; padding: 48px 24px; text-align: center;
+        }
+        .badge {
+            display: inline-block; background: rgba(201,168,86,0.2); color: #C9A856;
+            font-size: 0.75rem; font-weight: 600; padding: 4px 16px;
+            border-radius: 999px; margin-bottom: 24px; letter-spacing: 0.05em;
+        }
+        .header h1 { font-size: clamp(1.8rem,5vw,3rem); font-weight: 800; line-height: 1.2; margin-bottom: 16px; }
+        .header h1 span { color: #C9A856; }
+        .header p { color: rgba(255,255,255,0.8); font-size: 1.1rem; max-width: 600px; margin: 0 auto 32px; line-height: 1.6; }
+        .header-stats { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; }
+        .stat-val { font-size: 1.8rem; font-weight: 700; color: #C9A856; }
+        .stat-lab { font-size: 0.8rem; color: rgba(255,255,255,0.7); margin-top: 2px; }
+
+        /* CARD */
+        .card {
+            background: white; border-radius: 16px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.1);
+            padding: 32px; max-width: 640px;
+            margin: -40px auto 40px; position: relative; z-index: 10;
+        }
+        .step-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; }
+        .step-num {
+            width: 28px; height: 28px; border-radius: 50%;
+            background: #1E4620; color: white; font-size: 0.85rem; font-weight: 700;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px;
+        }
+        .step-title { font-size: 1rem; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+        .step-sub   { font-size: 0.85rem; color: #6b7280; }
+
+        /* UPLOAD ZONE */
+        .upload-zone {
+            border: 2px dashed #d1d5db; border-radius: 12px;
+            padding: 40px 24px; text-align: center; cursor: pointer;
+            transition: border-color 0.2s, background 0.2s; margin-top: 12px;
+        }
+        .upload-zone:hover, .upload-zone.over { border-color: #1E4620; background: rgba(30,70,32,0.03); }
+        .upload-icon { font-size: 2.5rem; margin-bottom: 8px; }
+        .upload-zone p { color: #374151; font-weight: 500; margin-bottom: 4px; }
+        .upload-zone small { color: #9ca3af; font-size: 0.8rem; }
+        .choose-btn {
+            display: inline-block; margin-top: 16px;
+            border: 1.5px solid #1E4620; color: #1E4620; background: transparent;
+            font-size: 0.85rem; font-weight: 500; padding: 8px 20px;
+            border-radius: 8px; cursor: pointer; transition: background 0.2s;
+            font-family: 'Inter', sans-serif;
+        }
+        .choose-btn:hover { background: rgba(30,70,32,0.05); }
+
+        /* PREVIEW */
+        .preview-area { margin-top: 20px; }
+        .preview-area img { width: 100%; border-radius: 10px; border: 1px solid #e5e7eb; }
+        .remove-btn {
+            background: none; border: none; color: #ef4444; font-size: 0.85rem;
+            cursor: pointer; margin-top: 8px; text-decoration: underline;
+            font-family: 'Inter', sans-serif;
+        }
+
+        /* GENERATE BTN */
+        .gen-btn {
+            width: 100%; margin-top: 20px; background: #1E4620; color: white;
+            border: none; padding: 16px; border-radius: 10px;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: background 0.2s; display: flex;
+            align-items: center; justify-content: center; gap: 8px;
+            font-family: 'Inter', sans-serif;
+        }
+        .gen-btn:hover { background: #163618; }
+
+        /* MODAL */
+        .modal-bg {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000; padding: 16px;
+        }
+        .modal-box {
+            background: white; border-radius: 14px; padding: 32px;
+            width: 100%; max-width: 420px; animation: popIn 0.25s ease;
+        }
+        @keyframes popIn { from { transform: scale(0.93); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .modal-box h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 6px; }
+        .modal-box > p { color: #6b7280; font-size: 0.9rem; margin-bottom: 24px; }
+        .field { margin-bottom: 16px; }
+        .field label { display: block; font-size: 0.8rem; font-weight: 600; color: #374151; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+        .field input {
+            width: 100%; padding: 11px 14px; border: 1.5px solid #e5e7eb;
+            border-radius: 8px; font-size: 0.95rem; outline: none;
+            transition: border-color 0.2s; font-family: 'Inter', sans-serif;
+        }
+        .field input:focus { border-color: #1E4620; }
+        .field-err { color: #ef4444; font-size: 0.75rem; margin-top: 4px; }
+        .submit-btn {
+            width: 100%; background: #1E4620; color: white; border: none;
+            padding: 13px; border-radius: 8px; font-size: 0.95rem; font-weight: 600;
+            cursor: pointer; transition: background 0.2s; font-family: 'Inter', sans-serif; margin-top: 8px;
+        }
+        .submit-btn:hover { background: #163618; }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .modal-note { text-align: center; font-size: 0.75rem; color: #9ca3af; margin-top: 12px; }
+        .api-err { color: #ef4444; font-size: 0.8rem; text-align: center; margin-top: 8px; }
+
+        /* RESULTS */
+        .results-page { padding: 40px 24px; max-width: 900px; margin: 0 auto; }
+        .results-header { text-align: center; margin-bottom: 32px; }
+        .results-header h1 { font-size: clamp(1.5rem,4vw,2.2rem); font-weight: 800; color: #1a1a1a; margin-bottom: 8px; }
+        .results-header p  { color: #6b7280; font-size: 1rem; }
+
+        .loading-box {
+            background: white; border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            padding: 60px 24px; text-align: center;
+        }
+        .spinner {
+            width: 44px; height: 44px; border: 4px solid #e5e7eb;
+            border-top-color: #1E4620; border-radius: 50%;
+            animation: spin 0.9s linear infinite; margin: 0 auto 24px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-box h3 { font-size: 1.1rem; font-weight: 600; margin-bottom: 8px; }
+        .loading-box p  { color: #9ca3af; font-size: 0.9rem; }
+        .loading-status { color: #1E4620; font-size: 0.85rem; margin-top: 12px; font-weight: 500; }
+
+        .results-box {
+            background: white; border-radius: 16px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08); padding: 32px;
+        }
+        .results-box h2 { font-size: 1.4rem; font-weight: 700; text-align: center; margin-bottom: 28px; }
+        .original-label, .generated-label {
+            font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.08em; text-align: center; margin-bottom: 12px;
+        }
+        .original-label  { color: #6b7280; }
+        .generated-label { color: #1E4620; }
+        .original-img {
+            width: 100%; max-width: 600px; display: block;
+            margin: 0 auto 32px; border-radius: 10px; border: 1px solid #e5e7eb;
+        }
+        .grid-4 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+        .grid-4 img { width: 100%; border-radius: 10px; border: 2px solid rgba(201,168,86,0.4); }
+
+        .error-box {
+            background: #fef2f2; border: 1px solid #fecaca;
+            border-radius: 12px; padding: 24px; text-align: center;
+        }
+        .error-box h3 { color: #dc2626; font-size: 1rem; font-weight: 600; margin-bottom: 8px; }
+        .error-box p  { color: #6b7280; font-size: 0.85rem; margin-bottom: 16px; }
+        .retry-btn {
+            background: #1E4620; color: white; border: none; padding: 10px 24px;
+            border-radius: 8px; font-weight: 600; cursor: pointer;
+            font-family: 'Inter', sans-serif; font-size: 0.9rem;
+        }
+
+        .cta-section { margin-top: 40px; padding-top: 32px; border-top: 1px solid #f3f4f6; text-align: center; }
+        .cta-section h3 { font-size: 1.4rem; font-weight: 700; margin-bottom: 12px; }
+        .cta-section p  { color: #6b7280; font-size: 0.95rem; max-width: 560px; margin: 0 auto 28px; line-height: 1.7; }
+        .cta-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+        .btn-call {
+            background: #1E4620; color: white; padding: 14px 32px; border-radius: 10px;
+            font-weight: 600; font-size: 0.95rem; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;
+        }
+        .btn-call:hover { background: #163618; }
+        .btn-email {
+            background: white; color: #1E4620; border: 1.5px solid #1E4620;
+            padding: 14px 32px; border-radius: 10px; font-weight: 600; font-size: 0.95rem;
+            text-decoration: none; display: inline-flex; align-items: center; gap: 8px; transition: background 0.2s;
+        }
+        .btn-email:hover { background: rgba(30,70,32,0.04); }
+
+        @media (max-width: 600px) {
+            .card { margin: -24px 16px 24px; padding: 24px; }
+            .grid-4 { grid-template-columns: 1fr; }
+            .results-page { padding: 24px 16px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ── UPLOAD PAGE ── -->
+<div id="uploadPage">
+    <header class="header">
+        <div class="badge">FREE INSTANT TOOL</div>
+        <h1>See exactly what your <span>garden could look like</span></h1>
+        <p>Upload a photo of your garden and we'll use AI to show you how it looks completely cleared and empty — ready for your new design.</p>
+        <div class="header-stats">
+            <div><div class="stat-val">Realistic</div><div class="stat-lab">True to your space</div></div>
+            <div><div class="stat-val">Accurate</div><div class="stat-lab">Same layout & angle</div></div>
+            <div><div class="stat-val">Instant</div><div class="stat-lab">Results in seconds</div></div>
+        </div>
+    </header>
+
+    <div class="card">
+        <div class="step-row">
+            <div class="step-num">1</div>
+            <div>
+                <div class="step-title">Upload your photo</div>
+                <div class="step-sub">Any angle works — front garden, back garden, patio or side return</div>
+            </div>
+        </div>
+
+        <div id="dropZone" class="upload-zone">
+            <div class="upload-icon">📷</div>
+            <p>Drop your photo here</p>
+            <small>JPG, PNG or WEBP accepted</small><br>
+            <button class="choose-btn" id="chooseBtn">Choose file</button>
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+            <p style="font-size:0.75rem;color:#9ca3af;margin-top:12px;">Your photos are processed privately and never stored permanently</p>
+        </div>
+
+        <div id="previewArea" class="preview-area d-none">
+            <img id="uploadedPreview" src="" alt="Your garden photo">
+            <button class="remove-btn" onclick="clearImage()">✕ Remove photo</button>
+        </div>
+
+        <button id="generateBtn" class="gen-btn d-none" onclick="openModal()">
+            🌿 Generate My Empty Garden View
+        </button>
+    </div>
+</div>
+
+<!-- ── MODAL ── -->
+<div id="modal" class="modal-bg d-none">
+    <div class="modal-box">
+        <h3>Almost done! 🎉</h3>
+        <p>Enter your details below to unlock your custom cleared garden view.</p>
+        <div class="field">
+            <label>Your Name</label>
+            <input type="text" id="nameInput" placeholder="e.g. John Smith" autocomplete="name">
+            <div class="field-err d-none" id="nameErr">Please enter your name.</div>
+        </div>
+        <div class="field">
+            <label>Email Address</label>
+            <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email">
+            <div class="field-err d-none" id="emailErr">Please enter a valid email.</div>
+        </div>
+        <button class="submit-btn" id="submitBtn" onclick="submitLead()">View My Results</button>
+        <div class="api-err d-none" id="apiErr">Something went wrong. Please try again.</div>
+        <div class="modal-note">🔒 We respect your privacy and will never share your details</div>
+    </div>
+</div>
+
+<!-- ── RESULTS PAGE ── -->
+<div id="resultsPage" class="d-none">
+    <div class="results-page">
+        <div class="results-header">
+            <h1>✨ Your Garden Transformation Preview</h1>
+            <p>Here is your garden completely cleared — the blank canvas for your perfect new design.</p>
+        </div>
+
+        <div id="loadingBox" class="loading-box">
+            <div class="spinner"></div>
+            <h3>Generating your cleared garden views…</h3>
+            <p>Our AI is processing your photo and creating 4 different versions. This takes 15–30 seconds.</p>
+            <div class="loading-status" id="loadingStatus">Sending your photo to the AI…</div>
+        </div>
+
+        <div id="errorBox" class="error-box d-none">
+            <h3>Generation failed</h3>
+            <p id="errorMsg">Something went wrong. Please try again.</p>
+            <button class="retry-btn" onclick="retryGeneration()">Try Again</button>
+        </div>
+
+        <div id="resultsBox" class="results-box d-none">
+            <h2>Before &amp; After: Cleared View</h2>
+            <div class="original-label">Your Original Garden</div>
+            <img id="resultOriginal" src="" alt="Original garden" class="original-img">
+            <div class="generated-label">4 AI-Generated Cleared Views Of Your Garden</div>
+            <div class="grid-4">
+                <img id="img1" src="" alt="Cleared view 1">
+                <img id="img2" src="" alt="Cleared view 2">
+                <img id="img3" src="" alt="Cleared view 3">
+                <img id="img4" src="" alt="Cleared view 4">
+            </div>
+            <div class="cta-section">
+                <h3>See the potential now?</h3>
+                <p>This blank space is where we can build exactly what you want — new patios, decking, lawns, planting, outdoor lighting and seating areas. We can turn this empty canvas into your dream outdoor space.</p>
+                <div class="cta-btns">
+                    <a href="tel:YOUR-PHONE-NUMBER" class="btn-call">📞 Call Us Now</a>
+                    <a href="mailto:YOUR-EMAIL@YOURDOMAIN.COM" class="btn-email">✉️ Send Us an Email</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ─── CONFIG ─────────────────────────────────────────────────────
+const SHEET_API_URL = 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE';
+// ────────────────────────────────────────────────────────────────
+
+let uploadedDataURL  = null;
+let uploadedBase64   = null;
+let uploadedMimeType = null;
+
+// ── Drop zone ────────────────────────────────────────────────────
+var dropZone  = document.getElementById('dropZone');
+var fileInput = document.getElementById('fileInput');
+var chooseBtn = document.getElementById('chooseBtn');
+
+chooseBtn.addEventListener('click', function(e) { e.stopPropagation(); fileInput.click(); });
+dropZone.addEventListener('click', function() { fileInput.click(); });
+dropZone.addEventListener('dragover', function(e) { e.preventDefault(); dropZone.classList.add('over'); });
+dropZone.addEventListener('dragleave', function() { dropZone.classList.remove('over'); });
+dropZone.addEventListener('drop', function(e) {
+    e.preventDefault(); dropZone.classList.remove('over');
+    if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', function() {
+    if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+    if (!file.type.startsWith('image/')) { alert('Please upload an image file.'); return; }
+    uploadedMimeType = file.type;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+        uploadedDataURL = e.target.result;
+        uploadedBase64  = uploadedDataURL.split(',')[1];
+        document.getElementById('uploadedPreview').src = uploadedDataURL;
+        document.getElementById('previewArea').classList.remove('d-none');
+        document.getElementById('generateBtn').classList.remove('d-none');
+        dropZone.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+}
+
+function clearImage() {
+    uploadedDataURL = null; uploadedBase64 = null; uploadedMimeType = null;
+    fileInput.value = '';
+    document.getElementById('uploadedPreview').src = '';
+    document.getElementById('previewArea').classList.add('d-none');
+    document.getElementById('generateBtn').classList.add('d-none');
+    dropZone.style.display = '';
+}
+
+// ── Modal ────────────────────────────────────────────────────────
+function openModal() {
+    document.getElementById('modal').classList.remove('d-none');
+    setTimeout(function() { document.getElementById('nameInput').focus(); }, 100);
+}
+function closeModal() { document.getElementById('modal').classList.add('d-none'); }
+
+document.getElementById('modal').addEventListener('click', function(e) {
+    if (e.target === document.getElementById('modal')) closeModal();
+});
+
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !document.getElementById('modal').classList.contains('d-none')) submitLead();
+});
+
+// ── Submit lead ──────────────────────────────────────────────────
+async function submitLead() {
+    var name    = document.getElementById('nameInput').value.trim();
+    var email   = document.getElementById('emailInput').value.trim();
+    var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+    document.getElementById('nameErr').classList.toggle('d-none', !!name);
+    document.getElementById('emailErr').classList.toggle('d-none', emailOk);
+    document.getElementById('apiErr').classList.add('d-none');
+    if (!name || !emailOk) return;
+
+    var btn = document.getElementById('submitBtn');
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+
+    // Save to Google Sheet (non-blocking)
+    try {
+        var ts = new Date().toLocaleString('en-GB', { timeZone: 'Europe/London' });
+        await fetch(SHEET_API_URL + '?name=' + encodeURIComponent(name) + '&email=' + encodeURIComponent(email) + '&timestamp=' + encodeURIComponent(ts),
+            { method: 'GET', mode: 'no-cors' });
+    } catch(e) {}
+
+    // Switch to results page
+    closeModal();
+    document.getElementById('uploadPage').classList.add('d-none');
+    document.getElementById('resultsPage').classList.remove('d-none');
+    document.getElementById('resultOriginal').src = uploadedDataURL;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Call the Netlify proxy function
+    generateImages();
+}
+
+// ── Call Netlify function ────────────────────────────────────────
+async function generateImages() {
+    document.getElementById('loadingBox').classList.remove('d-none');
+    document.getElementById('errorBox').classList.add('d-none');
+    document.getElementById('resultsBox').classList.add('d-none');
+
+    var statusEl = document.getElementById('loadingStatus');
+
+    try {
+        statusEl.textContent = 'Sending your photo to the AI…';
+
+        var response = await fetch('/.netlify/functions/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                imageBase64: uploadedBase64,
+                mimeType: uploadedMimeType
+            })
+        });
+
+        statusEl.textContent = 'Processing your garden image…';
+
+        if (!response.ok) {
+            var errData = await response.json();
+            throw new Error(errData.error || 'Server error ' + response.status);
+        }
+
+        var data = await response.json();
+
+        if (!data.urls || data.urls.length === 0) {
+            throw new Error('No images were returned. Please try again.');
+        }
+
+        statusEl.textContent = 'Almost done…';
+
+        // Populate images (pad with first image if fewer than 4 returned)
+        var urls = data.urls;
+        while (urls.length < 4) urls.push(urls[0]);
+
+        document.getElementById('img1').src = urls[0];
+        document.getElementById('img2').src = urls[1];
+        document.getElementById('img3').src = urls[2];
+        document.getElementById('img4').src = urls[3];
+
+        document.getElementById('loadingBox').classList.add('d-none');
+        document.getElementById('resultsBox').classList.remove('d-none');
+
+    } catch(err) {
+        console.error('Generation error:', err);
+        document.getElementById('loadingBox').classList.add('d-none');
+        document.getElementById('errorBox').classList.remove('d-none');
+        document.getElementById('errorMsg').textContent = err.message || 'Something went wrong. Please try again.';
+    }
+}
+
+function retryGeneration() {
+    generateImages();
+}
+</script>
+</body>
+</html>
